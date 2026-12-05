@@ -1199,3 +1199,26 @@ describe("joidatabase", () => {
     expect(data?.title).toBe("Test joi video");
   });
 });
+
+describe("ted", () => {
+  const talkUrl =
+    "https://www.ted.com/talks/ken_robinson_says_schools_kill_creativity";
+
+  test("talk page", async () => {
+    const data = await getVideoData(talkUrl, { fetchFn: fetchWithProxy });
+    expect(data.host).toBe("ted");
+    expect(data.videoId).toBe("ken_robinson_says_schools_kill_creativity");
+    expect(data.translationHelp?.[0]?.target).toBe("video_file_url");
+    expect(data.translationHelp?.[0]?.targetUrl).toInclude(".mp4");
+    expect(data.duration).toBeGreaterThan(60);
+  });
+
+  test("embed page", async () => {
+    const data = await getVideoData(
+      "https://embed.ted.com/talks/ken_robinson_says_schools_kill_creativity",
+      { fetchFn: fetchWithProxy },
+    );
+    expect(data.videoId).toBe("ken_robinson_says_schools_kill_creativity");
+    expect(data.translationHelp?.[0]?.targetUrl).toInclude(".mp4");
+  });
+});
