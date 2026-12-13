@@ -1,7 +1,6 @@
 import Logger from "@vot.js/shared/utils/logger";
 import { config } from "@vot.js/shared";
 import { ClientSession, SessionModule } from "@vot.js/shared/types/secure";
-import { getTimestamp } from "@vot.js/shared/utils/utils";
 import { getSecYaHeaders, getSignature, getUUID } from "@vot.js/shared/secure";
 import {
   PartialAudioBufferObject,
@@ -35,21 +34,33 @@ import type {
   BaseGetSubtitlesResponse,
 } from "../types/providers/base";
 
+function validSessionFields(session: RawClientSession) {
+  return (
+    typeof session.secretKey === "string" &&
+    session.secretKey.length > 0 &&
+    typeof session.uuid === "string" &&
+    session.uuid.length > 0 &&
+    Number.isInteger(session.expires) &&
+    session.expires > 0
+  );
+}
+
+function isCurrent(
+  session: ClientSession | undefined,
+  now: number,
+): session is ClientSession {
+  return (
+    !!session &&
+    validSessionFields(session) &&
+    Number.isFinite(session.timestamp) &&
+    session.timestamp <= now &&
+    now < session.timestamp + session.expires
+  );
+}
+
 export class YandexProvider<
   V extends string = VideoService,
 > extends BaseProvider<V> {
-  /**
-   * Headers for interacting with Yandex API
-   */
-  headers: Record<string, string> = {
-    "User-Agent": this.userAgent,
-    Accept: "application/x-protobuf",
-    "Accept-Language": "en",
-    "Content-Type": "application/x-protobuf",
-    Pragma: "no-cache",
-    "Cache-Control": "no-cache",
-  };
-
   paths = {
     videoTranslation: "/video-translation/translate",
     videoTranslationFailAudio: "/video-translation/fail-audio-js",
@@ -61,10 +72,23 @@ export class YandexProvider<
   };
 
   sessions: VOTSessions = {};
+  private readonly pendingSessions: Partial<
+    Record<SessionModule, Promise<ClientSession>>
+  > = {};
   apiToken: string | undefined;
 
   constructor({ apiToken, ...baseOpts }: YandexProviderOpts = {}) {
-    super(baseOpts);
+    /**
+     * Headers for interacting with Yandex API
+     */
+    super({
+      ...baseOpts,
+      headers: {
+        Accept: "application/x-protobuf",
+        "Content-Type": "application/x-protobuf",
+        ...baseOpts.headers,
+      },
+    });
     this.apiToken = apiToken;
   }
 
@@ -84,21 +108,26 @@ export class YandexProvider<
   }
 
   async getSession(module: SessionModule): Promise<ClientSession> {
-    const timestamp = getTimestamp();
     const session = this.sessions[module];
-    if (session && session.timestamp + session.expires > timestamp) {
+    if (isCurrent(session, Date.now() / 1000)) {
       return session;
     }
 
-    const { secretKey, expires, uuid } = await this.createSession(module);
-    this.sessions[module] = {
-      secretKey,
-      expires,
-      timestamp,
-      uuid,
-    };
-
-    return this.sessions[module];
+    return (this.pendingSessions[module] ??= this.createSession(module)
+      .then((raw) => {
+        const timestamp = Date.now() / 1000;
+        // An extension may have restored its cache while the request was pending.
+        const restored = this.sessions[module];
+        if (isCurrent(restored, timestamp)) {
+          return restored;
+        }
+        const created = { ...raw, timestamp };
+        this.sessions[module] = created;
+        return created;
+      })
+      .finally(() => {
+        delete this.pendingSessions[module];
+      }));
   }
 
   async createSession(module: SessionModule): Promise<RawClientSession> {
@@ -116,14 +145,19 @@ export class YandexProvider<
       throw new VOTJSError("Failed to request create session", res);
     }
 
-    const sessionResponse = YandexSessionProtobuf.decodeSessionResponse(
-      res.data,
-    );
-
-    return {
-      ...sessionResponse,
-      uuid,
-    };
+    let session: RawClientSession;
+    try {
+      session = {
+        ...YandexSessionProtobuf.decodeSessionResponse(res.data),
+        uuid,
+      };
+    } catch (err) {
+      throw new VOTJSError("Failed to decode session response", err);
+    }
+    if (!validSessionFields(session)) {
+      throw new VOTJSError("Invalid session response");
+    }
+    return session;
   }
 
   async requestVtransFailAudio(
@@ -141,7 +175,12 @@ export class YandexProvider<
       "PUT",
       fetchOpts,
     );
-    if (!res.data || typeof res.data === "string" || res.data.status !== 1) {
+    if (
+      !res.success ||
+      !res.data ||
+      typeof res.data === "string" ||
+      res.data.status !== 1
+    ) {
       throw new VOTJSError(
         "Failed to request to fake video translation fail audio js",
         res,
@@ -275,7 +314,7 @@ export class YandexProvider<
             responseLang,
             translationHelp,
             headers,
-            extraOpts,
+            extraOpts: { ...extraOpts, firstRequest: false },
             shouldSendFailedAudio: false,
             fetchOpts,
           });

@@ -10,8 +10,8 @@ import Logger from "./utils/logger";
 const { componentVersion, chromiumRevision } = config;
 
 async function getCrypto() {
-  if (typeof window !== "undefined" && window.crypto) {
-    return window.crypto;
+  if (globalThis.crypto?.subtle) {
+    return globalThis.crypto;
   }
 
   return (await import("node:crypto")) as unknown as Crypto;

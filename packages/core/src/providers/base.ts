@@ -76,14 +76,14 @@ export abstract class BaseProvider<V extends string = VideoService> {
     method = "POST",
     fetchOpts: Record<string, unknown> = {},
   ): Promise<ClientResponse<T>> {
-    const options = this.getOpts(
-      new Blob([body as BlobPart]),
-      headers,
-      method,
-      fetchOpts,
-    );
-
     try {
+      const options = this.getOpts(
+        new Blob([body as BlobPart]),
+        headers,
+        method,
+        fetchOpts,
+      );
+
       const res = await this.fetch(
         `${this.schema}://${this.host}${path}`,
         options,
@@ -96,7 +96,7 @@ export abstract class BaseProvider<V extends string = VideoService> {
     } catch (err) {
       return {
         success: false,
-        data: (err as Error)?.message,
+        data: (err as Error)?.message ?? String(err),
       };
     }
   }
@@ -108,18 +108,18 @@ export abstract class BaseProvider<V extends string = VideoService> {
     method = "POST",
     fetchOpts: Record<string, unknown> = {},
   ): Promise<ClientResponse<T>> {
-    const options = this.getOpts(
-      body,
-      {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...headers,
-      },
-      method,
-      fetchOpts,
-    );
-
     try {
+      const options = this.getOpts(
+        body,
+        {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...headers,
+        },
+        method,
+        fetchOpts,
+      );
+
       const res = await this.fetch(
         `${this.schema}://${this.host}${path}`,
         options,
@@ -133,7 +133,7 @@ export abstract class BaseProvider<V extends string = VideoService> {
     } catch (err) {
       return {
         success: false,
-        data: (err as Error)?.message,
+        data: (err as Error)?.message ?? String(err),
       };
     }
   }
@@ -144,15 +144,26 @@ export abstract class BaseProvider<V extends string = VideoService> {
     method = "POST",
     fetchOpts: Record<string, unknown> = {},
   ): RequestInit {
+    let mergedHeaders: HeadersInit = { ...this.headers, ...headers };
+    if (this.fetchOpts.headers || fetchOpts.headers) {
+      const merged = new Headers(this.headers);
+      for (const source of [
+        this.fetchOpts.headers,
+        fetchOpts.headers,
+        headers,
+      ]) {
+        new Headers(source as HeadersInit).forEach((value, name) =>
+          merged.set(name, value),
+        );
+      }
+      mergedHeaders = merged;
+    }
     return {
-      method,
-      headers: {
-        ...this.headers,
-        ...headers,
-      },
-      body,
       ...this.fetchOpts,
       ...fetchOpts,
+      method,
+      headers: mergedHeaders,
+      body,
     };
   }
 

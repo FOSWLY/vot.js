@@ -10,8 +10,7 @@ export class VOTNextWorkerProvider<
   V extends string = VideoService,
 > extends YandexProvider<V> {
   constructor(opts: YandexProviderOpts = {}) {
-    opts.host = opts.host ?? config.hostWorker;
-    super(opts);
+    super({ ...opts, host: opts.host ?? config.hostWorker });
   }
 
   override mergeHeaders(
@@ -36,8 +35,7 @@ export class VOTWorkerProvider<
   V extends string = VideoService,
 > extends YandexProvider<V> {
   constructor(opts: YandexProviderOpts = {}) {
-    opts.host = opts.host ?? config.hostWorker;
-    super(opts);
+    super({ ...opts, host: opts.host ?? config.hostWorker });
   }
 
   override async request<T = ArrayBuffer>(
@@ -47,22 +45,22 @@ export class VOTWorkerProvider<
     method = "POST",
     fetchOpts: Record<string, unknown> = {},
   ): Promise<ClientResponse<T>> {
-    const options = this.getOpts(
-      JSON.stringify({
-        headers: {
-          ...this.headers,
-          ...headers,
-        },
-        body: Array.from(body),
-      }),
-      {
-        "Content-Type": "application/json",
-      },
-      method,
-      fetchOpts,
-    );
-
     try {
+      const options = this.getOpts(
+        JSON.stringify({
+          headers: {
+            ...this.headers,
+            ...headers,
+          },
+          body: Array.from(body),
+        }),
+        {
+          "Content-Type": "application/json",
+        },
+        method,
+        fetchOpts,
+      );
+
       const res = await this.fetch(
         `${this.schema}://${this.host}${path}`,
         options,
@@ -75,7 +73,7 @@ export class VOTWorkerProvider<
     } catch (err) {
       return {
         success: false,
-        data: (err as Error)?.message,
+        data: (err as Error)?.message ?? String(err),
       };
     }
   }
@@ -87,25 +85,25 @@ export class VOTWorkerProvider<
     method = "POST",
     fetchOpts: Record<string, unknown> = {},
   ): Promise<ClientResponse<T>> {
-    const options = this.getOpts(
-      JSON.stringify({
-        headers: {
-          ...this.headers,
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          ...headers,
-        },
-        body,
-      }),
-      {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      method,
-      fetchOpts,
-    );
-
     try {
+      const options = this.getOpts(
+        JSON.stringify({
+          headers: {
+            ...this.headers,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            ...headers,
+          },
+          body,
+        }),
+        {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        method,
+        fetchOpts,
+      );
+
       const res = await this.fetch(
         `${this.schema}://${this.host}${path}`,
         options,
@@ -119,7 +117,7 @@ export class VOTWorkerProvider<
     } catch (err) {
       return {
         success: false,
-        data: (err as Error)?.message,
+        data: (err as Error)?.message ?? String(err),
       };
     }
   }
