@@ -79,6 +79,11 @@
       "import": "./dist/utils/kinopoisk.js",
       "types": "./dist/utils/kinopoisk.d.ts"
     },
+    "./utils/ted": {
+      "require": "./dist/utils/ted.js",
+      "import": "./dist/utils/ted.js",
+      "types": "./dist/utils/ted.d.ts"
+    },
     "./utils/subs": {
       "require": "./dist/utils/subs.js",
       "import": "./dist/utils/subs.js",

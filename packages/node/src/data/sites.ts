@@ -7,6 +7,7 @@ import {
   sitesProxiTok,
 } from "@vot.js/shared/alternativeUrls";
 import { parseKinopoiskUrl } from "@vot.js/shared/utils/kinopoisk";
+import { tedTalkSlug } from "@vot.js/shared/utils/ted";
 
 import type { ServiceConf } from "../types/service";
 
@@ -565,6 +566,12 @@ export default [
     url: "stub",
     match: /^bsky\.app$/,
     rawResult: true,
+  },
+  {
+    host: CoreVideoService.ted,
+    url: "https://www.ted.com/talks/",
+    match: (url: URL) => !!tedTalkSlug(url),
+    needExtraData: true,
   },
   {
     host: CoreVideoService.custom,

@@ -10,6 +10,7 @@ import {
   parseKinopoiskFilmId,
   parseKinopoiskUrl,
 } from "@vot.js/shared/utils/kinopoisk";
+import { tedTalkSlug } from "@vot.js/shared/utils/ted";
 
 import { ExtVideoService, type ServiceConf } from "../types/service";
 
@@ -919,6 +920,14 @@ export default [
     match: /^bsky\.app$/,
     selector: "figure",
     rawResult: true,
+  },
+  {
+    host: CoreVideoService.ted,
+    url: "https://www.ted.com/talks/",
+    match: (url: URL) => !!tedTalkSlug(url),
+    selector: "media-controller, div.aspect-video",
+    shadowRoot: true,
+    needExtraData: true,
   },
   {
     host: CoreVideoService.custom,

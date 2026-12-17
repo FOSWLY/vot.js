@@ -97,6 +97,7 @@ export enum VideoService {
   onefootball = "onefootball",
   vidly = "vidly",
   bluesky = "bluesky",
+  ted = "ted",
 }
 
 /**

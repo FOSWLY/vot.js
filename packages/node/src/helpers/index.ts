@@ -46,6 +46,7 @@ import RumbleHelper from "./rumble";
 import RutubeHelper from "./rutube";
 import SapHelper from "./sap";
 import SpankBangHelper from "./spankbang";
+import TedHelper from "./ted";
 import TelegramHelper from "./telegram";
 import ThisVidHelper from "./thisvid";
 import TikTokHelper from "./tiktok";
@@ -133,6 +134,7 @@ export * as RumbleHelper from "./rumble";
 export * as RutubeHelper from "./rutube";
 export * as SapHelper from "./sap";
 export * as SpankBangHelper from "./spankbang";
+export * as TedHelper from "./ted";
 export * as TelegramHelper from "./telegram";
 export * as ThisVidHelper from "./thisvid";
 export * as TikTokHelper from "./tiktok";
@@ -262,6 +264,7 @@ export const availableHelpers = {
   [CoreVideoService.bunkr]: BunkrHelper,
   [CoreVideoService.imdb]: IMDBHelper,
   [CoreVideoService.kinopoisk]: KinopoiskHelper,
+  [CoreVideoService.ted]: TedHelper,
   [CoreVideoService.telegram]: TelegramHelper,
   [CoreVideoService.niconico]: NicoNicoHelper,
   [CoreVideoService.wistia]: WistiaHelper,
