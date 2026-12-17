@@ -2,13 +2,14 @@
 
 ## Node
 
-- Added TED talk support (`ted.com/talks` thx immensaccessum
+- Added TED talk support (`ted.com/talks` thx @immensaccessum
   in #154)
 
 ## Ext
 
-- Added TED talk support (`ted.com/talks` thx immensaccessum
+- Added TED talk support (`ted.com/talks` thx @immensaccessum
   in #154)
+- Added fallback volume param for `getVolume` method in YoutubeHelper
 
 ## Shared
 

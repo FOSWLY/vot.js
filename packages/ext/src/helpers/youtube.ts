@@ -89,13 +89,13 @@ export default class YoutubeHelper extends BaseHelper {
   /**
    * @returns volume in 0.00 - 1.00 range
    */
-  static getVolume() {
+  static getVolume(fallbackVolume = 1) {
     const player = YoutubeHelper.getPlayer();
     if (player?.getVolume) {
       return player.getVolume() / 100;
     }
 
-    return 1;
+    return fallbackVolume;
   }
 
   static setVolume(volume: number) {
