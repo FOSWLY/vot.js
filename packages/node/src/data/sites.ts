@@ -6,8 +6,8 @@ import {
   sitesPiped,
   sitesProxiTok,
 } from "@vot.js/shared/alternativeUrls";
-import { parseKinopoiskUrl } from "@vot.js/shared/utils/kinopoisk";
-import { tedTalkSlug } from "@vot.js/shared/utils/ted";
+import { parseKinopoiskUrl } from "@vot.js/shared/helpers/kinopoisk";
+import { tedTalkSlug } from "@vot.js/shared/helpers/ted";
 
 import type { ServiceConf } from "../types/service";
 

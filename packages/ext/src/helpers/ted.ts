@@ -1,10 +1,8 @@
-import { availableLangs } from "@vot.js/shared/consts";
-import type { RequestLang } from "@vot.js/shared/types/data";
 import {
   tedPlayerFromHtml,
   tedTalkSlug,
-  tedVideoPayload,
-} from "@vot.js/shared/utils/ted";
+  getVideoDataResult,
+} from "@vot.js/shared/helpers/ted";
 
 import type { MinimalVideoData } from "../types/client";
 import { BaseHelper, VideoHelperError } from "./base";
@@ -27,26 +25,11 @@ export default class TedHelper extends BaseHelper {
       player = tedPlayerFromHtml(await response.text());
     }
 
-    const payload = player ? tedVideoPayload(player, videoId) : undefined;
-    if (!payload) {
+    const data = getVideoDataResult(player, videoId);
+    if (!data) {
       throw new VideoHelperError(`Failed to find TED media for ${videoId}`);
     }
 
-    const detectedLanguage = payload.detectedLanguage?.toLowerCase();
-    return {
-      url: payload.url,
-      duration: payload.duration,
-      title: payload.title,
-      ...(detectedLanguage &&
-      availableLangs.includes(detectedLanguage as RequestLang)
-        ? { detectedLanguage: detectedLanguage as RequestLang }
-        : {}),
-      translationHelp: [
-        {
-          target: "video_file_url",
-          targetUrl: payload.mediaUrl,
-        },
-      ],
-    };
+    return data as MinimalVideoData;
   }
 }

@@ -9,8 +9,8 @@ import {
 import {
   parseKinopoiskFilmId,
   parseKinopoiskUrl,
-} from "@vot.js/shared/utils/kinopoisk";
-import { tedTalkSlug } from "@vot.js/shared/utils/ted";
+} from "@vot.js/shared/helpers/kinopoisk";
+import { tedTalkSlug } from "@vot.js/shared/helpers/ted";
 
 import { ExtVideoService, type ServiceConf } from "../types/service";
 

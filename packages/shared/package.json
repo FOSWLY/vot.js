@@ -69,15 +69,15 @@
       "import": "./dist/types/*.js",
       "types": "./dist/types/*.d.ts"
     },
+    "./helpers/*": {
+      "require": "./dist/helpers/*.js",
+      "import": "./dist/helpers/*.js",
+      "types": "./dist/helpers/*.d.ts"
+    },
     "./utils/logger": {
       "require": "./dist/utils/logger.js",
       "import": "./dist/utils/logger.js",
       "types": "./dist/utils/logger.d.ts"
-    },
-    "./utils/kinopoisk": {
-      "require": "./dist/utils/kinopoisk.js",
-      "import": "./dist/utils/kinopoisk.js",
-      "types": "./dist/utils/kinopoisk.d.ts"
     },
     "./utils/ted": {
       "require": "./dist/utils/ted.js",

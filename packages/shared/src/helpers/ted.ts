@@ -1,3 +1,6 @@
+import { availableLangs } from "../data/consts";
+import { RequestLang } from "../types/data";
+
 export type TedH264File = {
   bitrate?: number;
   file?: string;
@@ -168,5 +171,33 @@ export function tedVideoPayload(
     duration: player.duration,
     title: player.title,
     detectedLanguage: player.nativeLanguage,
+  };
+}
+
+export function getVideoDataResult(
+  player: TedPlayerData | undefined,
+  videoId: string,
+) {
+  const payload = player ? tedVideoPayload(player, videoId) : undefined;
+  if (!payload) {
+    return undefined;
+  }
+
+  const detectedLanguage = payload.detectedLanguage?.toLowerCase() as
+    | RequestLang
+    | undefined;
+  return {
+    url: payload.url,
+    duration: payload.duration,
+    title: payload.title,
+    ...(detectedLanguage && availableLangs.includes(detectedLanguage)
+      ? { detectedLanguage: detectedLanguage }
+      : {}),
+    translationHelp: [
+      {
+        target: "video_file_url",
+        targetUrl: payload.mediaUrl,
+      },
+    ],
   };
 }

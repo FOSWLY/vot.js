@@ -2,12 +2,12 @@ import {
   fetchKinopoiskWidgetState,
   getKinopoiskVideoData,
   getKinopoiskVideoId,
-} from "@vot.js/shared/utils/kinopoisk";
+} from "@vot.js/shared/helpers/kinopoisk";
 
 import type { MinimalVideoData } from "../types/client";
 import { BaseHelper, VideoHelperError } from "./base";
 
-export * from "@vot.js/shared/utils/kinopoisk";
+export * from "@vot.js/shared/helpers/kinopoisk";
 
 export default class KinopoiskHelper extends BaseHelper {
   async getVideoData(videoId: string): Promise<MinimalVideoData | undefined> {

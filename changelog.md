@@ -1,3 +1,19 @@
+# 3.3.0 [unpublished]
+
+## Node
+
+- Added TED talk support (`ted.com/talks` thx immensaccessum
+  in #154)
+
+## Ext
+
+- Added TED talk support (`ted.com/talks` thx immensaccessum
+  in #154)
+
+## Shared
+
+- [!] Added separated folder for helpers (`/utils/kinopoisk` -> `/helpers/kinopoisk`)
+
 # 3.2.5
 
 ## Ext
