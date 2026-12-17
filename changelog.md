@@ -1,4 +1,4 @@
-# 3.3.0 [unpublished]
+# 3.3.0
 
 ## Node
 
@@ -10,10 +10,13 @@
 - Added TED talk support (`ted.com/talks` thx @immensaccessum
   in #154)
 - Added fallback volume param for `getVolume` method in YoutubeHelper
+- Fixed Twitter with new layout
 
 ## Shared
 
 - [!] Added separated folder for helpers (`/utils/kinopoisk` -> `/helpers/kinopoisk`)
+- Bump `ts_proto` depends
+- Bump `componentVersion` value
 
 ## Workspace
 

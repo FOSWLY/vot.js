@@ -4,7 +4,7 @@ import {
   tedPlayerFromHtml,
   tedTalkSlug,
   tedVideoPayload,
-} from "../packages/shared/src/utils/ted";
+} from "../../packages/shared/src/helpers/ted";
 
 const nextDataHtml = `
 <script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"videoData":{"duration":1148,"title":"Do schools kill creativity?","nativeLanguage":"en","canonical":"https://www.ted.com/talks/sir_ken_robinson_do_schools_kill_creativity","resources":{"hls":{"stream":"https://hls.ted.com/project_masters/1253/manifest.m3u8?intro_master_id=9294"},"h264":[{"bitrate":1200,"file":"https://py.tedcdn.com/high.mp4"},{"bitrate":450,"file":"https://py.tedcdn.com/low.mp4"}]}}}}}</script>
