@@ -273,7 +273,9 @@ export default [
     host: CoreVideoService.twitter,
     url: "https://twitter.com/i/status/",
     match: /^(twitter|x).com$/,
-    selector: 'div[data-testid="videoComponent"]',
+    // double selector for compat with old frontend layout (https://github.com/ilyhalight/voice-over-translation/issues/1961)
+    selector:
+      'div.relative.isolate.overflow-hidden, div[data-testid="videoComponent"]',
     needBypassCSP: true,
   },
   {

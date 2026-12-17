@@ -7,9 +7,11 @@ export default class TwitterHelper extends BaseHelper {
       return videoId;
     }
 
-    const postEl = this.video?.closest('[data-testid="tweet"]');
+    const postEl = this.video?.closest(
+      '[role="article"], [data-testid="tweet"]',
+    );
     const newLink = postEl?.querySelector<HTMLLinkElement>(
-      'a[role="link"][aria-label]',
+      'a.absolute.inset-0.pointer-events-none, a[role="link"][aria-label]',
     )?.href;
     return newLink ? /status\/([^/]+)/.exec(newLink)?.[1] : undefined;
   }
