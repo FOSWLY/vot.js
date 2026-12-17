@@ -35,14 +35,14 @@
     "update:config": "bun run scripts/update-config.ts",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "lint": "bunx oxlint",
-    "lint:fix": "bunx oxlint --fix"
+    "lint": "bun x oxlint",
+    "lint:fix": "bun x oxlint --fix"
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "lefthook": "^2.2.2",
-    "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0",
+    "lefthook": "^2.3.3",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-include-example": "^3.0.2",
     "typedoc-plugin-missing-exports": "^4.1.4",

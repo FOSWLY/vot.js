@@ -1,7 +1,7 @@
 pre-commit:
   parallel: true
   jobs:
-    - run: bunx oxfmt --no-error-on-unmatched-pattern
+    - run: bun x oxfmt --no-error-on-unmatched-pattern
       glob:
         - "*"
       stage_fixed: true

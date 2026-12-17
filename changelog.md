@@ -14,6 +14,10 @@
 
 - [!] Added separated folder for helpers (`/utils/kinopoisk` -> `/helpers/kinopoisk`)
 
+## Workspace
+
+- Bump depends
+
 # 3.2.5
 
 ## Ext
