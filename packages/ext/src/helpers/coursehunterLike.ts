@@ -95,8 +95,4 @@ export default class CoursehunterLikeHelper extends BaseHelper {
 
     return VideoData;
   }
-
-  async getVideoId(url: URL) {
-    return url.href;
-  }
 }
