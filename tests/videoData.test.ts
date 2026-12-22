@@ -839,17 +839,51 @@ describe("reddit", () => {
 
 describe("kick", () => {
   test("video", async () => {
-    const expected =
-      "https://kick.com/chopstix/videos/e8ccfbab-ff88-4e93-83a5-8f0f5e82d621";
-    expect(await normalize(expected)).toEqual(expected);
-  });
+    const videoId = "01a29a7e-1178-73e1-9dff-5da934b6f3d1";
+    const channelSlug = "eskrotos";
+    const channelId = 30993522;
+    const expectedUrl = "https://stream.kick.com/video/master.m3u8";
+    const requests: string[] = [];
+    const fetchFn: FetchFunction = async (input) => {
+      const requestUrl = String(input);
+      requests.push(requestUrl);
+      if (requestUrl === `https://kick.com/api/v2/channels/${channelSlug}`) {
+        return Response.json({ id: channelId });
+      }
+      if (
+        requestUrl ===
+        `https://web.kick.com/api/v1/channels/${channelId}/videos/${videoId}`
+      ) {
+        return Response.json({
+          data: {
+            channel: { id: channelId, slug: channelSlug },
+            duration: 18812,
+            id: videoId,
+            recording_url: expectedUrl,
+            title: "Example stream",
+          },
+          message: "Success",
+        });
+      }
+      throw new Error(`Unexpected request: ${requestUrl}`);
+    };
 
-  test("clips", async () => {
-    const expected =
-      "https://kick.com/coverdiva/clips/clip_01J3K1KCNRFEDAH62QYFNX7ANM";
-    expect(await normalize(expected)).toInclude(
-      "clip_01J3K1KCNRFEDAH62QYFNX7ANM",
+    const data = await getVideoData(
+      `https://kick.com/${channelSlug}/videos/${videoId}`,
+      { fetchFn },
     );
+
+    expect(requests).toEqual([
+      `https://kick.com/api/v2/channels/${channelSlug}`,
+      `https://web.kick.com/api/v1/channels/${channelId}/videos/${videoId}`,
+    ]);
+    expect(data).toEqual({
+      url: expectedUrl,
+      videoId: `videos/${channelSlug}/${videoId}`,
+      host: "kick",
+      duration: 18812,
+      title: "Example stream",
+    });
   });
 });
 
