@@ -807,9 +807,22 @@ describe("kodik", () => {
 });
 
 test("patreon", async () => {
-  expect(
-    await normalize("https://www.patreon.com/posts/choose-your-66310078"),
-  ).toStartWith("https://stream.mux.com");
+  const postUrl = "https://stream.mux.com/example.m3u8";
+  const fetchFn: FetchFunction = async () =>
+    Response.json({
+      data: {
+        attributes: {
+          content: "",
+          post_file: { media_id: 123, url: postUrl },
+        },
+      },
+    });
+  const data = await getVideoData(
+    "https://www.patreon.com/posts/choose-your-66310078",
+    { fetchFn },
+  );
+
+  expect(data.url).toBe(postUrl);
 });
 
 describe("reddit", () => {
