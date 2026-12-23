@@ -482,7 +482,7 @@ export default [
     host: CoreVideoService.reddit,
     url: "stub",
     match: /^(www.|new.)?reddit.com$/,
-    selector: "div[slot=post-media-container]",
+    selector: 'div[slot="post-media-container"] > div',
     shadowRoot: true,
     needExtraData: true,
     needBypassCSP: true,
