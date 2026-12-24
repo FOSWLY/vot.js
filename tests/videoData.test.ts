@@ -25,6 +25,15 @@ const normalize = async (url: string, referer?: string) => {
   return data?.url;
 };
 
+const unproxy = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  const encoded = new URL(url).searchParams.get("url");
+  return encoded ? atob(encoded) : url;
+};
+
 describe("youtube", () => {
   const expected = "https://youtu.be/LK6nLR1bzpI";
 
@@ -935,15 +944,17 @@ describe("coursehunterLike", () => {
     const normalized = await normalize(
       "https://coursehunter.net/course/intensiv-docker-2-0?lesson=3",
     );
-    expect(normalized).toInclude("coursehunter.net");
-    expect(normalized).toEndWith("/lesson3.mp4");
+    expect(normalized).toStartWith(`https://${config.mediaProxy}/`);
+    expect(unproxy(normalized)).toInclude("coursehunter.net");
+    expect(unproxy(normalized)).toContain("/api/v1/media/lesson/");
   });
   test("coursetrain", async () => {
     const normalized = await normalize(
       "https://coursetrain.net/course/uderzhanie-sostoyaniya-i-upravlenie-emociyami-emocionalnyy-intellekt-v-deystvii?lesson=1",
     );
-    expect(normalized).toInclude("coursetrain.net");
-    expect(normalized).toEndWith("/lesson1.mp4");
+    expect(normalized).toStartWith(`https://${config.mediaProxy}/`);
+    expect(unproxy(normalized)).toInclude("coursetrain.net");
+    expect(unproxy(normalized)).toContain("/api/v1/media/lesson/");
   });
 });
 

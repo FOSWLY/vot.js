@@ -11,7 +11,16 @@ export default class CoursehunterLikeHelper extends BaseHelper {
     try {
       const res = await this.fetch(`${this.API_ORIGIN}/${videoId}`);
       const content = await res.text();
-      return /course_id(\s)?=(\s)?([\d]+)/.exec(content)?.[3];
+      return (
+        /data-course-id=["']([\d]+)["']/i.exec(content)?.[1] ??
+        /<input[^>]*name=["']course_id["'][^>]*value=["']([\d]+)["']/i.exec(
+          content,
+        )?.[1] ??
+        /<input[^>]*value=["']([\d]+)["'][^>]*name=["']course_id["']/i.exec(
+          content,
+        )?.[1] ??
+        /course_id\s*=\s*([\d]+)/i.exec(content)?.[1]
+      );
     } catch (err) {
       Logger.error(
         `Failed to get CoursehunterLike courseId by videoId: ${videoId}, because ${
@@ -26,6 +35,11 @@ export default class CoursehunterLikeHelper extends BaseHelper {
     try {
       const res = await this.fetch(
         `${this.API_ORIGIN}/api/v1/course/${courseId}/lessons`,
+        {
+          headers: {
+            Referer: this.API_ORIGIN,
+          },
+        },
       );
       return (await res.json()) as Lesson[];
     } catch (err) {
@@ -55,10 +69,12 @@ export default class CoursehunterLikeHelper extends BaseHelper {
 
     const lessonId = this.getLessondId(videoId);
     const currentLesson = lessonsData?.[lessonId - 1];
-    const { file: videoUrl, duration, title } = currentLesson;
-    if (!videoUrl) {
+    const { file, duration, title } = currentLesson;
+    if (!file) {
       return undefined;
     }
+
+    const videoUrl = new URL(file, this.API_ORIGIN);
 
     return {
       url: proxyMedia(videoUrl, "mp4", this.mediaProxy),
