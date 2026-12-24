@@ -920,7 +920,8 @@ export default [
     host: CoreVideoService.bluesky,
     url: "stub",
     match: /^bsky\.app$/,
-    selector: "figure",
+    selector:
+      '[data-testid^="feedItem-by-"], [data-testid^="postThreadItem-by-"]',
     rawResult: true,
   },
   {

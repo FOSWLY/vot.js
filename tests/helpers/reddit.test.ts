@@ -71,6 +71,38 @@ test("extension Reddit service uses the positioned media wrapper selector", () =
   );
 });
 
+test("extension Reddit helper reads the current feed post through a shadow root", async () => {
+  const feedPostId = "videos/comments/1abc234/example_video";
+  const post = {
+    getAttribute(name: string) {
+      return name === "permalink" ? `/r/${feedPostId}/` : null;
+    },
+    matches(selector: string) {
+      return selector === "shreddit-post";
+    },
+    querySelector() {
+      return null;
+    },
+    parentElement: null,
+  } as unknown as HTMLElement;
+  const shadowRoot = { host: post } as unknown as ShadowRoot;
+  const video = {
+    matches() {
+      return false;
+    },
+    getRootNode() {
+      return shadowRoot;
+    },
+    parentElement: null,
+  } as unknown as HTMLVideoElement;
+  const helper = Object.create(ExtRedditHelper.prototype) as ExtRedditHelper;
+  helper.video = video;
+
+  expect(
+    await helper.getVideoId(new URL("https://www.reddit.com/r/videos/")),
+  ).toBe(feedPostId);
+});
+
 test("extension Reddit helper reads the current post URL without API access", async () => {
   const videoUrl = "https://v.redd.it/example/HLSPlaylist.m3u8?sig=a%2Fb&x=1";
   const player = {
@@ -141,6 +173,148 @@ test("extension Reddit helper prefers the current post player", async () => {
     const data = await helper.getVideoData(postId);
 
     expect(data?.url).toBe(postVideoUrl);
+  } finally {
+    page.restore();
+  }
+});
+
+test("extension Reddit helper does not reuse another feed post player", async () => {
+  const currentVideoUrl = "https://v.redd.it/current/HLSPlaylist.m3u8";
+  const previousVideoUrl = "https://v.redd.it/previous/HLSPlaylist.m3u8";
+  const currentPlayer = {
+    getAttribute(name: string) {
+      return name === "src" ? currentVideoUrl : null;
+    },
+    matches(selector: string) {
+      return selector === "shreddit-player-2, shreddit-player";
+    },
+    parentElement: null,
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  } as unknown as HTMLElement;
+  const currentVideo = {
+    currentSrc: currentVideoUrl,
+    src: currentVideoUrl,
+    matches() {
+      return false;
+    },
+    parentElement: currentPlayer,
+    getRootNode() {
+      return document;
+    },
+    getAttribute(name: string) {
+      return name === "src" ? currentVideoUrl : null;
+    },
+    querySelector() {
+      return null;
+    },
+  } as unknown as HTMLVideoElement;
+  const previousPlayer = {
+    getAttribute(name: string) {
+      return name === "src" ? previousVideoUrl : null;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  } as unknown as HTMLElement;
+  const page = setupRedditPage((selector) =>
+    selector === "shreddit-player-2, shreddit-player" ? previousPlayer : null,
+  );
+
+  try {
+    const helper = new ExtRedditHelper({
+      fetchFn: page.fetchFn,
+      referer: "",
+      video: currentVideo,
+    });
+    const data = await helper.getVideoData(postId);
+
+    expect(data?.url).toBe(currentVideoUrl);
+  } finally {
+    page.restore();
+  }
+});
+
+test("extension Reddit helper prefers a player URL over a blob video URL", async () => {
+  const playerUrl = "https://v.redd.it/current/HLSPlaylist.m3u8";
+  const videoUrl = "blob:https://www.reddit.com/current-video";
+  const currentPlayer = {
+    getAttribute(name: string) {
+      return name === "src" ? playerUrl : null;
+    },
+    matches(selector: string) {
+      return selector === "shreddit-player-2, shreddit-player";
+    },
+    parentElement: null,
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  } as unknown as HTMLElement;
+  const currentVideo = {
+    currentSrc: videoUrl,
+    src: videoUrl,
+    matches() {
+      return false;
+    },
+    parentElement: currentPlayer,
+    getRootNode() {
+      return document;
+    },
+    getAttribute(name: string) {
+      return name === "src" ? videoUrl : null;
+    },
+    querySelector() {
+      return null;
+    },
+  } as unknown as HTMLVideoElement;
+  const page = setupRedditPage(() => null);
+
+  try {
+    const helper = new ExtRedditHelper({
+      fetchFn: page.fetchFn,
+      referer: "",
+      video: currentVideo,
+    });
+    const data = await helper.getVideoData(postId);
+
+    expect(data?.url).toBe(playerUrl);
+  } finally {
+    page.restore();
+  }
+});
+
+test("extension Reddit helper rejects GIF previews served as MP4", async () => {
+  const gifPreviewUrl =
+    "https://preview.redd.it/hso6pqrp4b9i1.gif?width=640&format=mp4&s=e933a1db87dd060567553ce2c628eb6d3b6bbbc3";
+  const player = {
+    getAttribute(name: string) {
+      return name === "src" ? gifPreviewUrl : null;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  } as unknown as HTMLElement;
+  const page = setupRedditPage((selector) =>
+    selector === "shreddit-player-2, shreddit-player" ? player : null,
+  );
+
+  try {
+    const helper = new ExtRedditHelper({ fetchFn: page.fetchFn, referer: "" });
+
+    expect(await helper.getVideoData(postId)).toBeUndefined();
   } finally {
     page.restore();
   }
