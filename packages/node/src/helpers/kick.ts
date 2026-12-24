@@ -45,13 +45,52 @@ export default class KickHelper extends BaseHelper {
     }
   }
 
+  async getVideoDetails(
+    channelSlug: string,
+    videoId: string,
+  ): Promise<MinimalVideoData | undefined> {
+    try {
+      const channelResponse = await this.fetch(
+        `https://kick.com/api/v2/channels/${channelSlug}`,
+      );
+      const channel = (await channelResponse.json()) as { id: number };
+      const response = await this.fetch(
+        `https://web.kick.com/api/v1/channels/${channel.id}/videos/${videoId}`,
+      );
+      const data = (await response.json()) as {
+        data?: { recording_url?: string; duration?: number; title?: string };
+      };
+      const { recording_url: url, duration, title } = data.data ?? {};
+      if (!url || duration === undefined || !title) {
+        return undefined;
+      }
+      return { url, duration, title };
+    } catch (err: unknown) {
+      Logger.error(
+        `Failed to get kick video info by videoId: ${videoId}.`,
+        (err as Error).message,
+      );
+      return undefined;
+    }
+  }
+
   async getVideoData(videoId: string): Promise<MinimalVideoData | undefined> {
-    return videoId.startsWith("videos")
-      ? await this.getVideoInfo(videoId.replace("videos/", ""))
-      : await this.getClipInfo(videoId.replace("clips/", ""));
+    if (videoId.startsWith("videos/")) {
+      const [, channelSlug, id] =
+        /^videos\/([^/]+)\/([^/]+)$/.exec(videoId) ?? [];
+      return channelSlug && id
+        ? await this.getVideoDetails(channelSlug, id)
+        : await this.getVideoInfo(videoId.replace("videos/", ""));
+    }
+    return await this.getClipInfo(videoId.replace("clips/", ""));
   }
 
   async getVideoId(url: URL) {
-    return /([^/]+)\/((videos|clips)\/([^/]+))/.exec(url.pathname)?.[2];
+    const [, channelSlug, type, id] =
+      /^\/([^/]+)\/(videos|clips)\/([^/]+)\/?$/.exec(url.pathname) ?? [];
+    if (!channelSlug || !type || !id) {
+      return undefined;
+    }
+    return type === "videos" ? `videos/${channelSlug}/${id}` : `clips/${id}`;
   }
 }

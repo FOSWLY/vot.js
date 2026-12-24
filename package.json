@@ -28,6 +28,7 @@
   "type": "module",
   "scripts": {
     "test": "bun test",
+    "test:ext": "bun run scripts/build-playwright-ext.ts && bunx playwright test --config=playwright.config.ts",
     "build:bun": "bun run ./scripts/build.ts",
     "build:skip-proto": "bun run ./scripts/build.ts --skip-proto",
     "build:doc": "typedoc --options .config/typedoc.json --tsconfig tsconfig.build.json",
@@ -39,6 +40,7 @@
     "lint:fix": "bun x oxlint --fix"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/bun": "latest",
     "lefthook": "^2.3.3",
     "oxfmt": "^0.83.0",

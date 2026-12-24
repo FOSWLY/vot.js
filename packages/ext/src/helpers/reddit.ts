@@ -1,66 +1,146 @@
 import Logger from "@vot.js/shared/utils/logger";
 import type { MinimalVideoData } from "../types/client";
 import { BaseHelper, VideoHelperError } from "./base";
+import { querySelectorDeep } from "../utils/dom";
 
 export default class RedditHelper extends BaseHelper {
-  API_ORIGIN = "https://www.reddit.com";
+  private getPlayerForVideo(): HTMLElement | undefined {
+    let element: Element | undefined = this.video;
 
-  private async getDashAudioUrl(dashUrl: string): Promise<string | undefined> {
-    const res = await fetch(dashUrl);
-    if (!res.ok) return undefined;
+    while (element) {
+      if (
+        typeof element.matches === "function" &&
+        element.matches("shreddit-player-2, shreddit-player")
+      ) {
+        return element as HTMLElement;
+      }
 
-    const xml = await res.text();
-    const doc = new DOMParser().parseFromString(xml, "application/xml");
+      const root =
+        typeof element.getRootNode === "function"
+          ? element.getRootNode()
+          : undefined;
+      element =
+        element.parentElement ??
+        (root && "host" in root ? (root as ShadowRoot).host : undefined);
+    }
+  }
 
-    const audioBaseUrl =
-      doc.querySelector('AdaptationSet[contentType="audio"] BaseURL')
-        ?.textContent ??
-      doc.querySelector('Representation[id="AUDIO-1"] BaseURL')?.textContent;
+  private getPostIdFromVideo(baseUrl: URL): string | undefined {
+    let element: Element | undefined = this.video;
 
-    if (!audioBaseUrl) return undefined;
+    while (element) {
+      if (element.matches("shreddit-post")) {
+        const permalink =
+          element.getAttribute("permalink") ??
+          element
+            .querySelector<HTMLAnchorElement>('a[href*="/comments/"]')
+            ?.getAttribute("href");
+        if (!permalink) {
+          return undefined;
+        }
 
-    const base = new URL(dashUrl);
-    return new URL(audioBaseUrl, base).href;
+        try {
+          const postUrl = new URL(permalink, baseUrl.origin);
+          return /\/r\/(([^/]+)\/([^/]+)\/([^/]+)\/([^/]+))/.exec(
+            postUrl.pathname,
+          )?.[1];
+        } catch {
+          return undefined;
+        }
+      }
+
+      const root =
+        typeof element.getRootNode === "function"
+          ? element.getRootNode()
+          : undefined;
+      element =
+        element.parentElement ??
+        (root && "host" in root ? (root as ShadowRoot).host : undefined);
+    }
+  }
+
+  private getContentUrl(): string | undefined {
+    const isLegacyPlayer = this.service?.additionalData === "old";
+    const videoPlayer = isLegacyPlayer ? undefined : this.getPlayerForVideo();
+    const player = isLegacyPlayer
+      ? document.querySelector<HTMLElement>("[data-hls-url]")
+      : (videoPlayer ??
+        querySelectorDeep<HTMLElement>("shreddit-player-2, shreddit-player"));
+    const playerRoot = player?.shadowRoot ?? player;
+    const sourceElement = playerRoot
+      ? querySelectorDeep<HTMLSourceElement>(
+          'source[type="application/vnd.apple.mpegURL"]',
+          playerRoot,
+        )
+      : undefined;
+    const playerVideo = playerRoot
+      ? querySelectorDeep<HTMLVideoElement>("video", playerRoot)
+      : undefined;
+    const video = isLegacyPlayer ? undefined : (this.video ?? playerVideo);
+    const videoSource = video?.querySelector<HTMLSourceElement>(
+      'source[type="application/vnd.apple.mpegURL"]',
+    );
+    if (isLegacyPlayer) {
+      const source = player?.dataset.hlsUrl;
+      if (!source) {
+        return;
+      }
+
+      try {
+        return new URL(source.replaceAll("&amp;", "&"), document.baseURI).href;
+      } catch {
+        return;
+      }
+    }
+
+    const sources = videoPlayer
+      ? [
+          sourceElement?.getAttribute("src"),
+          player?.getAttribute("src"),
+          (player as HTMLVideoElement | null)?.src,
+          video?.currentSrc,
+          video?.getAttribute("src"),
+          videoSource?.getAttribute("src"),
+        ]
+      : [
+          player?.getAttribute("src"),
+          (player as HTMLVideoElement | null)?.src,
+          sourceElement?.getAttribute("src"),
+          video?.currentSrc,
+          video?.getAttribute("src"),
+          videoSource?.getAttribute("src"),
+        ];
+
+    for (const source of sources) {
+      if (!source) {
+        continue;
+      }
+
+      try {
+        const contentUrl = new URL(
+          source.replaceAll("&amp;", "&"),
+          document.baseURI,
+        );
+        if (
+          contentUrl.protocol !== "blob:" &&
+          !contentUrl.pathname.toLowerCase().endsWith(".gif")
+        ) {
+          return contentUrl.href;
+        }
+      } catch {
+        continue;
+      }
+    }
   }
 
   async getVideoData(videoId: string): Promise<MinimalVideoData | undefined> {
     try {
-      const res = await fetch(`${this.API_ORIGIN}/r/${videoId}.json`, {
-        headers: { Accept: "application/json" },
-      });
-
-      if (!res.ok) {
-        throw new VideoHelperError(`Reddit API error: ${res.status}`);
+      const contentUrl = this.getContentUrl();
+      if (!contentUrl) {
+        throw new VideoHelperError("Failed to find content url");
       }
 
-      const json = await res.json();
-      const post = json?.[0]?.data?.children?.[0]?.data;
-
-      const redditVideo =
-        post?.secure_media?.reddit_video ??
-        post?.media?.reddit_video ??
-        post?.crosspost_parent_list?.[0]?.secure_media?.reddit_video ??
-        post?.crosspost_parent_list?.[0]?.media?.reddit_video;
-
-      if (!redditVideo) {
-        throw new VideoHelperError("No reddit_video found in post");
-      }
-
-      const dashUrl: string | undefined = redditVideo.dash_url?.replaceAll(
-        "&amp;",
-        "&",
-      );
-
-      if (!dashUrl) {
-        throw new VideoHelperError("No dash_url in reddit_video");
-      }
-
-      const audioUrl = await this.getDashAudioUrl(dashUrl);
-      if (!audioUrl) {
-        throw new VideoHelperError("Failed to extract audio URL from DASH MPD");
-      }
-
-      return { url: audioUrl };
+      return { url: contentUrl };
     } catch (err) {
       Logger.error(
         `Failed to get reddit video data by video ID: ${videoId}`,
@@ -71,6 +151,9 @@ export default class RedditHelper extends BaseHelper {
   }
 
   async getVideoId(url: URL) {
-    return /\/r\/(([^/]+)\/([^/]+)\/([^/]+)\/([^/]+))/.exec(url.pathname)?.[1];
+    return (
+      /\/r\/(([^/]+)\/([^/]+)\/([^/]+)\/([^/]+))/.exec(url.pathname)?.[1] ??
+      this.getPostIdFromVideo(url)
+    );
   }
 }

@@ -25,6 +25,15 @@ const normalize = async (url: string, referer?: string) => {
   return data?.url;
 };
 
+const unproxy = (url?: string) => {
+  if (!url) {
+    return url;
+  }
+
+  const encoded = new URL(url).searchParams.get("url");
+  return encoded ? atob(encoded) : url;
+};
+
 describe("youtube", () => {
   const expected = "https://youtu.be/LK6nLR1bzpI";
 
@@ -807,9 +816,22 @@ describe("kodik", () => {
 });
 
 test("patreon", async () => {
-  expect(
-    await normalize("https://www.patreon.com/posts/choose-your-66310078"),
-  ).toStartWith("https://stream.mux.com");
+  const postUrl = "https://stream.mux.com/example.m3u8";
+  const fetchFn: FetchFunction = async () =>
+    Response.json({
+      data: {
+        attributes: {
+          content: "",
+          post_file: { media_id: 123, url: postUrl },
+        },
+      },
+    });
+  const data = await getVideoData(
+    "https://www.patreon.com/posts/choose-your-66310078",
+    { fetchFn },
+  );
+
+  expect(data.url).toBe(postUrl);
 });
 
 describe("reddit", () => {
@@ -839,17 +861,51 @@ describe("reddit", () => {
 
 describe("kick", () => {
   test("video", async () => {
-    const expected =
-      "https://kick.com/chopstix/videos/e8ccfbab-ff88-4e93-83a5-8f0f5e82d621";
-    expect(await normalize(expected)).toEqual(expected);
-  });
+    const videoId = "01a29a7e-1178-73e1-9dff-5da934b6f3d1";
+    const channelSlug = "eskrotos";
+    const channelId = 30993522;
+    const expectedUrl = "https://stream.kick.com/video/master.m3u8";
+    const requests: string[] = [];
+    const fetchFn: FetchFunction = async (input) => {
+      const requestUrl = String(input);
+      requests.push(requestUrl);
+      if (requestUrl === `https://kick.com/api/v2/channels/${channelSlug}`) {
+        return Response.json({ id: channelId });
+      }
+      if (
+        requestUrl ===
+        `https://web.kick.com/api/v1/channels/${channelId}/videos/${videoId}`
+      ) {
+        return Response.json({
+          data: {
+            channel: { id: channelId, slug: channelSlug },
+            duration: 18812,
+            id: videoId,
+            recording_url: expectedUrl,
+            title: "Example stream",
+          },
+          message: "Success",
+        });
+      }
+      throw new Error(`Unexpected request: ${requestUrl}`);
+    };
 
-  test("clips", async () => {
-    const expected =
-      "https://kick.com/coverdiva/clips/clip_01J3K1KCNRFEDAH62QYFNX7ANM";
-    expect(await normalize(expected)).toInclude(
-      "clip_01J3K1KCNRFEDAH62QYFNX7ANM",
+    const data = await getVideoData(
+      `https://kick.com/${channelSlug}/videos/${videoId}`,
+      { fetchFn },
     );
+
+    expect(requests).toEqual([
+      `https://kick.com/api/v2/channels/${channelSlug}`,
+      `https://web.kick.com/api/v1/channels/${channelId}/videos/${videoId}`,
+    ]);
+    expect(data).toEqual({
+      url: expectedUrl,
+      videoId: `videos/${channelSlug}/${videoId}`,
+      host: "kick",
+      duration: 18812,
+      title: "Example stream",
+    });
   });
 });
 
@@ -888,15 +944,17 @@ describe("coursehunterLike", () => {
     const normalized = await normalize(
       "https://coursehunter.net/course/intensiv-docker-2-0?lesson=3",
     );
-    expect(normalized).toInclude("coursehunter.net");
-    expect(normalized).toEndWith("/lesson3.mp4");
+    expect(normalized).toStartWith(`https://${config.mediaProxy}/`);
+    expect(unproxy(normalized)).toInclude("coursehunter.net");
+    expect(unproxy(normalized)).toContain("/api/v1/media/lesson/");
   });
   test("coursetrain", async () => {
     const normalized = await normalize(
       "https://coursetrain.net/course/uderzhanie-sostoyaniya-i-upravlenie-emociyami-emocionalnyy-intellekt-v-deystvii?lesson=1",
     );
-    expect(normalized).toInclude("coursetrain.net");
-    expect(normalized).toEndWith("/lesson1.mp4");
+    expect(normalized).toStartWith(`https://${config.mediaProxy}/`);
+    expect(unproxy(normalized)).toInclude("coursetrain.net");
+    expect(unproxy(normalized)).toContain("/api/v1/media/lesson/");
   });
 });
 

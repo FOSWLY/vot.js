@@ -18,8 +18,15 @@ export default class CoursehunterLikeHelper extends BaseHelper {
       return String(courseId);
     }
 
-    return document.querySelector<HTMLInputElement>('input[name="course_id"]')
-      ?.value;
+    const inputCourseId = document.querySelector<HTMLInputElement>(
+      'input[name="course_id"]',
+    )?.value;
+    if (inputCourseId) {
+      return inputCourseId;
+    }
+
+    return document.querySelector<HTMLElement>("[data-course-id]")?.dataset
+      .courseId;
   }
 
   async getLessonsData(courseId: string) {
@@ -73,16 +80,18 @@ export default class CoursehunterLikeHelper extends BaseHelper {
 
     const lessonId = this.getLessondId(videoId);
     const currentLesson = lessonsData?.[lessonId - 1];
-    const { file: videoUrl, duration, title } = currentLesson;
-    if (!videoUrl) {
+    const { file, duration, title } = currentLesson;
+    if (!file) {
       return undefined;
     }
+
+    const videoUrl = new URL(file, this.API_ORIGIN);
 
     const VideoData: MinimalVideoData & {
       video_url: string;
     } = {
       url: videoId,
-      video_url: videoUrl,
+      video_url: videoUrl.href,
       translationHelp: [
         {
           target: "video_file_url",
@@ -94,9 +103,5 @@ export default class CoursehunterLikeHelper extends BaseHelper {
     };
 
     return VideoData;
-  }
-
-  async getVideoId(url: URL) {
-    return url.href;
   }
 }

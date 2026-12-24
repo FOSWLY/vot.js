@@ -52,8 +52,8 @@ export class BaseHelper implements BaseHelperInterface<
     return Promise.resolve(undefined);
   }
 
-  getVideoId(_url: URL): Promise<string | undefined> {
-    return Promise.resolve(undefined);
+  async getVideoId(url: URL): Promise<string | undefined> {
+    return url.href;
   }
 
   returnBaseData(videoId: string) {

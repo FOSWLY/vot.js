@@ -73,6 +73,11 @@
       "require": "./dist/utils/dom.js",
       "import": "./dist/utils/dom.js",
       "types": "./dist/utils/dom.d.ts"
+    },
+    "./utils/feed": {
+      "require": "./dist/utils/feed.js",
+      "import": "./dist/utils/feed.js",
+      "types": "./dist/utils/feed.d.ts"
     }
   },
   "publishConfig": {

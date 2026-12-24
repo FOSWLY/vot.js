@@ -35,6 +35,17 @@ export default class NineGAGHelper extends BaseHelper {
   }
 
   async getVideoId(url: URL) {
-    return /gag\/([^/]+)/.exec(url.pathname)?.[1];
+    const videoId = /gag\/([^/]+)/.exec(url.pathname)?.[1];
+    if (videoId) {
+      return videoId;
+    }
+
+    const feedLink =
+      this.video?.closest<HTMLAnchorElement>('a[href*="/gag/"]')?.href;
+    if (!feedLink) {
+      return;
+    }
+
+    return /gag\/([^/]+)/.exec(new URL(feedLink, url.origin).pathname)?.[1];
   }
 }
