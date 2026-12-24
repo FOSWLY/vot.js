@@ -1,29 +1,34 @@
+import { getFeedLinkUrl } from "../utils/feed";
 import { BaseHelper } from "./base";
 
 const weiboVideoIdRe = /^\d+:(?:[\da-f]{32}|\d{16,})$/i;
 const weiboLayerIdRe = /^[A-Za-z0-9]+$/;
 const weiboHostRe = /^(?:www\.)?weibo\.com$/;
 const weiboLoginPathRe = /^\/newlogin\/?$/;
+const weiboPostPathRe =
+  /^\/(?:\d+\/[A-Za-z0-9]+|0\/[A-Za-z0-9]+|tv\/show\/\d+:(?:[\da-f]{32}|\d{16,}))\/?$/i;
+const weiboFeedCardSelector = ".wbpro-scroller-item";
+const weiboFeedLinkSelector = 'a[class*="_time_"][href]';
 
-export default class WeiboHelper extends BaseHelper {
-  async getVideoId(url: URL): Promise<string | undefined> {
-    if (url.hostname === "video.weibo.com") {
-      const fid = url.searchParams.get("fid");
-      if (!fid || !weiboVideoIdRe.test(fid)) {
-        return undefined;
-      }
+function getWeiboVideoId(url: URL): string | undefined {
+  if (url.hostname === "video.weibo.com") {
+    const fid = url.searchParams.get("fid");
+    return fid && weiboVideoIdRe.test(fid) ? `tv/show/${fid}` : undefined;
+  }
 
-      return `tv/show/${fid}`;
+  if (weiboHostRe.test(url.host)) {
+    const pathname = url.pathname.replace(/\/+$/, "");
+    if (weiboPostPathRe.test(pathname)) {
+      return pathname.slice(1);
     }
 
-    if (weiboHostRe.test(url.host) && weiboLoginPathRe.test(url.pathname)) {
+    if (weiboLoginPathRe.test(url.pathname)) {
       const nestedUrl = url.searchParams.get("url");
       if (nestedUrl) {
         try {
           const parsedNestedUrl = new URL(nestedUrl, url.origin);
           if (parsedNestedUrl.href !== url.href) {
-            const nestedVideoId: string | undefined =
-              await this.getVideoId(parsedNestedUrl);
+            const nestedVideoId = getWeiboVideoId(parsedNestedUrl);
             if (nestedVideoId) {
               return nestedVideoId;
             }
@@ -38,16 +43,26 @@ export default class WeiboHelper extends BaseHelper {
         return `0/${layerId}`;
       }
     }
+  }
+}
 
-    const normalizedPath = url.pathname.replace(/\/+$/, "");
-    if (
-      /^\/\d+\/[A-Za-z0-9]+$/.test(normalizedPath) ||
-      /^\/0\/[A-Za-z0-9]+$/.test(normalizedPath) ||
-      /^\/tv\/show\/\d+:(?:[\da-f]{32}|\d{16,})$/i.test(normalizedPath)
-    ) {
-      return normalizedPath.slice(1);
+export default class WeiboHelper extends BaseHelper {
+  async getVideoId(url: URL): Promise<string | undefined> {
+    const videoId = getWeiboVideoId(url);
+    if (videoId) {
+      return videoId;
     }
 
-    return undefined;
+    const feedLink = getFeedLinkUrl(
+      this.video,
+      weiboFeedCardSelector,
+      weiboFeedLinkSelector,
+      url,
+    );
+    if (!feedLink) {
+      return undefined;
+    }
+
+    return getWeiboVideoId(new URL(feedLink, url.origin));
   }
 }

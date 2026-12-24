@@ -416,19 +416,22 @@ export default [
     url: "https://weibo.com/",
     match: (url: URL) =>
       (/^(?:www\.)?weibo\.com$/.test(url.host) &&
-        /^\/(?:\d+\/[A-Za-z0-9]+|0\/[A-Za-z0-9]+|tv\/show\/\d+:(?:[\da-f]{32}|\d{16,}))\/?$/.test(
-          url.pathname,
-        )) ||
+        (/^\/$/.test(url.pathname) ||
+          /^\/u\/\d+\/?$/.test(url.pathname) ||
+          /^\/(?:\d+\/[A-Za-z0-9]+|0\/[A-Za-z0-9]+|tv\/show\/\d+:(?:[\da-f]{32}|\d{16,}))\/?$/i.test(
+            url.pathname,
+          ) ||
+          (/^\/newlogin\/?$/.test(url.pathname) &&
+            (url.searchParams.has("url") ||
+              /^[A-Za-z0-9]+$/.test(
+                url.searchParams.get("layerid") ?? "",
+              ))))) ||
       (/^video\.weibo\.com$/.test(url.host) &&
         /^\/show\/?$/.test(url.pathname) &&
         /^\d+:(?:[\da-f]{32}|\d{16,})$/i.test(
           url.searchParams.get("fid") ?? "",
-        )) ||
-      (/^(?:www\.)?weibo\.com$/.test(url.host) &&
-        /^\/newlogin\/?$/.test(url.pathname) &&
-        (url.searchParams.has("url") ||
-          /^[A-Za-z0-9]+$/.test(url.searchParams.get("layerid") ?? ""))),
-    selector: sharedSelectors.videoJsUniversal || "#playVideo",
+        )),
+    selector: `.woo-picture-slot, ${sharedSelectors.videoJsUniversal}, #playVideo`,
   },
   {
     host: CoreVideoService.newgrounds,
