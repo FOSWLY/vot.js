@@ -1,6 +1,5 @@
 import path from "node:path";
 import crypto from "node:crypto";
-import { semver } from "bun";
 import { format } from "oxfmt";
 
 import { parseFromString } from "dom-parser";
@@ -106,7 +105,29 @@ async function saveCachedYandexVersion(version: string) {
   }
 }
 
-async function getActualVersion(version: string) {
+function isNewerVersion(newVersion: string, currentVersion: string) {
+  const next = newVersion.split(".");
+  const current = currentVersion.split(".");
+  if (next.length !== current.length) {
+    return false;
+  }
+
+  for (let i = 0; i < next.length; i++) {
+    const nextPart = Number(next[i]);
+    const currentPart = Number(current[i]);
+    if (!Number.isInteger(nextPart) || !Number.isInteger(currentPart)) {
+      return false;
+    }
+
+    if (nextPart !== currentPart) {
+      return nextPart > currentPart;
+    }
+  }
+
+  return false;
+}
+
+async function getActualVersion(currentVersion: string) {
   const cachedVersion = await readCachedYandexVersion();
   if (cachedVersion) {
     console.log(`Using cached Yandex version: "${cachedVersion}"`);
@@ -115,22 +136,22 @@ async function getActualVersion(version: string) {
 
   const newVersion = await fetchYandexRSSVersion();
   await saveCachedYandexVersion(newVersion);
-  const isSame = config.componentVersion === newVersion;
+  const isSame = currentVersion === newVersion;
   if (isSame) {
     console.log(`Yandex version is up-to-date: "${newVersion}"`);
     return newVersion;
   }
 
   console.log(
-    `Old version: "${config.componentVersion}" | New version: "${newVersion}"`,
+    `Old version: "${currentVersion}" | New version: "${newVersion}"`,
   );
 
-  const isNewer = semver.satisfies(newVersion, `^${version}`);
+  const isNewer = isNewerVersion(newVersion, currentVersion);
   if (!isNewer) {
     console.error(`Yandex returned old component version "${newVersion}"!`);
   }
 
-  return isNewer ? newVersion : version;
+  return isNewer ? newVersion : currentVersion;
 }
 
 const yaActualVersion = await getActualVersion(config.componentVersion);
