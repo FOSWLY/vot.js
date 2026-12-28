@@ -52,7 +52,8 @@ export default [
     match: (url: URL) =>
       /^(www.)?youtube(-nocookie|kids)?.com$/.test(url.host) &&
       !url.pathname.startsWith("/embed/"),
-    selector: ".html5-video-container:not(#inline-player *)",
+    selector:
+      ".html5-video-container:not(#inline-player *):not(#video-preview *)",
     needExtraData: true,
   },
   {
