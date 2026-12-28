@@ -7,7 +7,9 @@ export type ConfigSchema = {
   mediaProxy: string;
   userAgent: string;
   componentVersion: string;
-  chromiumRevision: string;
+  chromiumVersion: string;
+  secChUa: string;
+  secChUaFullVersionList: string;
   hmac: string;
   defaultDuration: number;
   minChunkSize: number;

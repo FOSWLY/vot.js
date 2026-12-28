@@ -1,3 +1,24 @@
+# 3.3.1
+
+## Ext
+
+- Removed `#video-preview` video containers for youtube
+
+## Shared
+
+- [!] Drop `chromiumRevision` field from config
+- Added `chromiumVersion`, `secChUa` and `secChUaFullVersionList` field in config
+- Replaced partial runtime generationg `sec-ch-ua` and `sec-ch-ua-full-version-list` with static build-time generation and automatic updates on new browser releases
+- Bump `componentVersion` value
+- Bump `sec-ch-ua` secure headers to chromium 156
+- Bump `userAgent` header
+
+## Workspace
+
+- Added `sec-ch-ua`, `sec-ch-ua-full-version-list` and `user-agent` headers auto updater
+- Replaced Bun semver with own checker (since with Bun 1.5 it returns false for all `x.y.z.w` versions)
+- Fixed set package version instead of browser version in fetch Yandex RSS
+
 # 3.3.0
 
 ## Node
